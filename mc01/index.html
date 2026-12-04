@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Masterclass 1: Responding to the Call</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Outfit:wght@900&display=swap">
+<style>
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
+/* Layout: one 16:9 stage carries the Figma slide; live hit areas sit on it at Figma coordinates.
+   The stage is centred on a dark ground. Phones held upright get a nav row and the slide's words under the stage. */
+:root {
+  --cream: #E1DDD0;
+  --blue: #4C7DB4;
+  --ink: #000000;
+  --rule: #4D4D4D;
+  --ground: #231E1A;
+  --muted: #A9A69C;
+  --display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --label: "Outfit", "Arial Black", Arial, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--ground);
+  color: var(--cream);
+  font-family: var(--display);
+  box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+}
+button { font: inherit; }
+
+/* Inside a Mighty lesson (or any iframe): no ground, no gutters, the slide is the whole frame */
+html.embedded { color-scheme: light dark; }
+html.embedded body { background: transparent; padding-left: 0; padding-right: 0; }
+html.embedded .wrap { padding-block: 0; }
+html.embedded.is-fs { color-scheme: dark; }
+html.embedded.is-fs body { background: var(--ground); }
+
+.wrap {
+  height: 100%;
+  box-sizing: border-box;
+  padding-block: 16px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.stage {
+  --u: 0.5px;
+  position: relative;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  background: var(--cream);
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.stage.is-blue { background: var(--blue); }
+.art { position: absolute; inset: 0; }
+.art img {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; max-width: none;
+  opacity: 0; transition: opacity 0.2s ease;
+}
+.art img.on { opacity: 1; }
+
+/* Hit areas */
+.hs {
+  position: absolute; display: block; margin: 0; padding: 0; border: 0;
+  background: transparent; color: inherit; cursor: pointer; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.hs::after { content: ""; position: absolute; inset: -6px; }
+.hs:focus-visible { outline: max(2px, calc(var(--u) * 4)) solid #fff; outline-offset: 2px; box-shadow: 0 0 0 max(4px, calc(var(--u) * 8)) #000; }
+.hs.box:hover { background: rgba(255, 255, 255, 0.16); }
+.hs.box:active { background: rgba(0, 0, 0, 0.14); }
+.hs.text:hover { box-shadow: 0 max(2px, calc(var(--u) * 4)) 0 var(--blue); }
+.is-blue .hs.text:hover { box-shadow: 0 max(2px, calc(var(--u) * 4)) 0 var(--cream); }
+.hs.menu:hover { background: rgba(0, 0, 0, 0.07); }
+
+/* Video windows */
+.hs.vid.sup:hover { background: rgba(225, 221, 208, 0.14); }
+.ring {
+  position: absolute; left: 50%; top: 50%;
+  width: calc(var(--u) * 132); height: calc(var(--u) * 132);
+  transform: translate(-50%, -50%);
+  border: max(2px, calc(var(--u) * 5)) solid var(--cream);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.4);
+  display: grid; place-items: center;
+  transition: background 0.15s ease;
+}
+.ring svg { width: 34%; height: 40%; margin-left: 8%; fill: var(--cream); transition: fill 0.15s ease; }
+.hs.vid:hover .ring, .hs.vid:focus-visible .ring { background: var(--cream); }
+.hs.vid:hover .ring svg, .hs.vid:focus-visible .ring svg { fill: var(--blue); }
+.player { position: absolute; background: #000; }
+.theater { position: absolute; inset: 0; z-index: 5; background: rgba(0, 0, 0, 0.88); display: grid; place-items: center; }
+.theater .player { position: relative; width: 80%; aspect-ratio: 16 / 9; }
+.theater.full .player { width: 100%; }
+.theater .btn { position: absolute; top: 3%; right: 2.5%; z-index: 1; }
+.player video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+.chip {
+  position: absolute; left: 0; top: 0; max-width: 100%; box-sizing: border-box;
+  padding: 5px 9px; background: rgba(0, 0, 0, 0.78); color: var(--cream);
+  font: 600 12px/1.25 var(--display); letter-spacing: 0.04em; text-transform: uppercase;
+  pointer-events: none;
+}
+.chip b { color: #8FB4DE; font-weight: 700; }
+
+/* Full screen: a pill in the empty band between Back and Next, shown only while the embedded slide is small */
+.fs-pill {
+  position: absolute; left: 50%; top: 88.43%; transform: translateX(-50%); z-index: 4;
+  display: inline-flex; align-items: center; gap: 0.5em;
+  border: 0; cursor: pointer; background: var(--ink); color: var(--cream);
+  font: 700 max(11px, calc(var(--u) * 23))/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase;
+  padding: max(7px, calc(var(--u) * 14)) max(11px, calc(var(--u) * 22));
+}
+.fs-pill svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 3; }
+.fs-pill:hover { background: var(--blue); }
+.is-blue .fs-pill { background: var(--cream); color: var(--blue); }
+.is-blue .fs-pill:hover { background: #fff; }
+.fs-pill:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #000; }
+
+/* Toast and end card, both inside the stage */
+.toast {
+  position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%);
+  background: var(--ink); color: var(--cream);
+  font: 700 max(13px, calc(var(--u) * 24))/1.2 var(--display); letter-spacing: 0.02em; text-transform: uppercase;
+  padding: 0.7em 1.1em; white-space: nowrap; z-index: 6;
+}
+.end {
+  position: absolute; inset: 0; z-index: 7; background: var(--blue); color: var(--cream);
+  display: grid; place-content: center; justify-items: center; text-align: center; gap: calc(var(--u) * 26);
+  padding: 6%;
+}
+.end .eyebrow { font: 900 max(11px, calc(var(--u) * 28))/1 var(--label); letter-spacing: 0.02em; text-transform: uppercase; }
+.end h2 { margin: 0; font: 700 max(22px, calc(var(--u) * 100))/1 var(--display); text-transform: uppercase; text-wrap: balance; }
+.end p { margin: 0; font: 500 max(13px, calc(var(--u) * 36))/1.3 var(--display); max-width: 30em; }
+.end .row { display: flex; gap: calc(var(--u) * 20); flex-wrap: wrap; justify-content: center; margin-top: calc(var(--u) * 14); }
+.btn {
+  border: 0; cursor: pointer; background: var(--cream); color: var(--blue);
+  font: 700 max(13px, calc(var(--u) * 23))/1 var(--display); letter-spacing: 0.01em; text-transform: uppercase;
+  padding: max(10px, calc(var(--u) * 14)) max(14px, calc(var(--u) * 22));
+}
+.btn.dark { background: var(--ink); color: var(--cream); }
+.btn:hover { filter: brightness(1.08); }
+.btn:focus-visible, .pbtn:focus-visible, .row-btn:focus-visible, .close:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #000; }
+
+/* Slide menu */
+.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 20; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 21;
+  width: min(440px, 100%);
+  background: var(--cream); color: var(--ink);
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  transform: translateX(102%); visibility: hidden;
+  transition: transform 0.22s ease, visibility 0s linear 0.22s;
+}
+.drawer.open { transform: none; visibility: visible; transition: transform 0.22s ease; }
+.drawer header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 12px; border-bottom: 2px solid var(--rule); margin-inline: 0; }
+.drawer header img { height: 44px; width: auto; display: block; }
+.close { border: 0; background: var(--ink); color: var(--cream); cursor: pointer; font: 700 15px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; padding: 11px 14px; }
+.drawer header .tools { display: flex; gap: 8px; }
+.close.alt { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.drawer .head { padding: 18px 20px 12px; }
+.drawer .eyebrow { font: 900 14px/1 var(--label); color: var(--blue); letter-spacing: 0.02em; text-transform: uppercase; }
+.drawer h2 { margin: 6px 0 0; font: 700 30px/1 var(--display); text-transform: uppercase; }
+.drawer ol { list-style: none; margin: 0; padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; flex: 1; min-height: 0; }
+.row-btn {
+  width: 100%; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left;
+  display: grid; grid-template-columns: 96px 2.2em 1fr; gap: 12px; align-items: center;
+  padding: 8px 20px;
+}
+.row-btn img { width: 96px; height: 54px; display: block; background: #cfcabb; }
+.row-btn .num { font: 900 15px/1 var(--label); color: var(--blue); font-variant-numeric: tabular-nums; }
+.row-btn .ttl { font: 600 17px/1.2 var(--display); min-width: 0; }
+.row-btn:hover { background: rgba(0, 0, 0, 0.07); }
+.row-btn[aria-current="true"] { background: var(--blue); color: var(--cream); }
+.row-btn[aria-current="true"] .num { color: var(--cream); }
+
+/* Under the stage: hidden from sight on wide screens, still read by screen readers */
+.below .navrow { display: none; }
+.words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (orientation: portrait) and (max-width: 720px) {
+  html, body { height: auto; min-height: 100%; }
+  body { overflow: auto; }
+  .wrap { height: auto; display: block; container-type: inline-size; padding-block: 12px 28px; }
+  .stage { width: 100%; }
+  .below .navrow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-top: 12px; }
+  .pbtn { border: 0; cursor: pointer; min-height: 48px; background: var(--blue); color: var(--cream); font: 700 18px/1 var(--display); letter-spacing: 0.01em; text-transform: uppercase; }
+  .pbtn.back { background: var(--ink); }
+  .pbtn[disabled] { opacity: 0.35; cursor: default; }
+  .count { font: 900 15px/1 var(--label); font-variant-numeric: tabular-nums; }
+  .words {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    margin-top: 12px; padding: 20px 18px; background: var(--cream); color: var(--ink);
+    font: 500 18px/1.45 var(--display);
+  }
+  .words h2 { margin: 0 0 10px; font: 700 26px/1.05 var(--display); text-transform: uppercase; color: var(--blue); text-wrap: balance; }
+  .words h3 { margin: 16px 0 4px; font: 700 19px/1.2 var(--display); color: var(--blue); }
+  .words p { margin: 0 0 10px; }
+  .words ul, .words ol { margin: 0 0 10px; padding-left: 1.2em; }
+  .words blockquote { margin: 0 0 10px; padding: 0; font-weight: 700; }
+  .words a { color: var(--blue); font-weight: 700; }
+  .words :last-child { margin-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art img, .drawer, .ring, .ring svg { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <main class="stage" id="stage" aria-roledescription="slide deck" aria-label="Masterclass 1: Responding to the Call">
+    <div class="art" id="art"></div>
+    <div id="hits"></div>
+    <button class="fs-pill" id="fsPill" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9V2h7M15 2h7v7M22 15v7h-7M9 22H2v-7"/></svg><span>Full screen</span></button>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <section class="end" id="end" hidden aria-label="Masterclass complete">
+      <div class="eyebrow">Masterclass 1</div>
+      <h2>Responding to the Call, complete</h2>
+      <p>Every slide stays open to you. Use the menu to return to any of them.</p>
+      <div class="row">
+        <button class="btn dark" id="endBack" type="button">&larr; Back to slide 26</button>
+        <button class="btn" id="endRestart" type="button">Start over</button>
+      </div>
+    </section>
+  </main>
+  <div class="below">
+    <div class="navrow">
+      <button class="pbtn back" id="pBack" type="button">&larr; Back</button>
+      <div class="count" id="pCount" aria-hidden="true">01 / 26</div>
+      <button class="pbtn" id="pNext" type="button">Next &rarr;</button>
+    </div>
+    <article class="words" id="words" aria-live="polite"></article>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Slide menu" inert>
+  <header>
+    <img src="logo.png" alt="The Emotional Blueprint" width="123" height="44">
+    <div class="tools">
+      <button class="close alt" id="fsBtn" type="button" hidden>Full screen</button>
+      <button class="close" id="close" type="button">Close</button>
+    </div>
+  </header>
+  <div class="head">
+    <div class="eyebrow">Masterclass 1</div>
+    <h2>Responding to the Call</h2>
+  </div>
+  <ol id="list"></ol>
+</aside>
+
+<script>
+const DATA = {"slides":[{"n":1,"title":"The Hero's Call to Action","blue":false,"hs":[{"t":"goto","r":[636,462,568,112],"to":2,"label":"Begin masterclass","fs":true}],"text":""},{"n":2,"title":"Responding to the Call","blue":false,"hs":[{"t":"goto","r":[127,336,143,59],"to":3,"label":"Start"}],"text":"<p><strong>Masterclass 1</strong></p>"},{"n":3,"title":"Intro video","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":2,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":4,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"03","kind":"main","label":"Intro video","file":"Video 1 intro video"}],"text":"<p><em>Video on this slide: Intro video</em></p><p>We will be integrating perennial wisdom from diverse psychology and spiritual traditions, including Buddhism, Christianity, Taoism, mystic and Native American teachings. Truth is one.</p>"},{"n":4,"title":"The inner quest","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":3,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":5,"label":"Next"}],"text":"<p>The external role of a hero is less and less relevant in our time because exterior castles to storm and dragons to slay are in short supply. The most heroic task of all can be undertaken by any person, regardless of his or her circumstances.</p><blockquote>Anyone can make the inner quest…and take on the challenge of becoming whole.<br><strong>Robert Johnson, WE.</strong></blockquote>"},{"n":5,"title":"What is unique, and what are we going to be doing?","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":4,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":6,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"05","kind":"main","label":"What is unique, and what are we going to be doing?","file":"Video 2 what are we going to be doing?"}],"text":"<p><em>Video on this slide: What is unique, and what are we going to be doing?</em></p>"},{"n":6,"title":"The 4 things that are unique and important about these masterclasses","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":5,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":7,"label":"Next"},{"t":"video","r":[1353,424,440,248],"key":"06b","kind":"sup","label":"Bonus video: Openness and Truth","file":"supplemental #1 (oppenness truth)"}],"text":"<p><em>Video on this slide: Bonus video: Openness and Truth</em></p><ol><li>Practical Application</li><li>Depth</li><li>Community</li><li>Experiences leading to transformation</li></ol>"},{"n":7,"title":"Why this matters. Why is this going to work for you?","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":6,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":8,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"07","kind":"main","label":"Why this matters. Why is this going to work for you?","file":"Video 3 why this matters"},{"t":"video","r":[68,576,440,248],"key":"07b","kind":"sup","label":"Bonus video: Why this work is so important","file":"Supplemental #2 (why its important)"}],"text":"<p><em>Video on this slide: Why this matters. Why is this going to work for you?</em></p><p><em>Video on this slide: Bonus video: Why this work is so important</em></p>"},{"n":8,"title":"Emotions always tell the truth","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":7,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":9,"label":"Next"}],"text":"<blockquote>Emotions always tell the truth.<br>They can never be wrong, but our interpretation of them can be.<br>Every emotion is our body telling us what we need.<br>When we learn to listen, harmony follows.</blockquote>"},{"n":9,"title":"Setting intentions","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":8,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":10,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"09","kind":"main","label":"Setting intentions","file":"Video 4 setting intentions"}],"text":"<p><em>Video on this slide: Setting intentions</em></p>"},{"n":10,"title":"What do you want? What are your dragonflies?","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":9,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":11,"label":"Next"}],"text":"<h3>Homework</h3><p>Find a safe place where you will write down your reflections throughout these masterclasses. Sincerely journal about the questions below.</p><h3>Intention questions</h3><ul><li>What are the most important things to me in my life right now?</li><li>What am I hoping to see get better from these classes? (Be specific.)</li><li>Why are these changes so important for me?</li></ul>"},{"n":11,"title":"Why is community so important","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":10,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":12,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"11","kind":"main","label":"Why is community so important","file":"Video 5-Community"},{"t":"video","r":[68,576,440,248],"key":"11b","kind":"sup","label":"Bonus video: The Into the Wild story","file":"Supplemental #3 Into the Wild Video"}],"text":"<p><em>Video on this slide: Why is community so important</em></p><p><em>Video on this slide: Bonus video: The Into the Wild story</em></p>"},{"n":12,"title":"The strength of the wolf is in the pack","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":11,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":13,"label":"Next"}],"text":"<p><strong>The strength of the wolf is in the pack, the strength of the pack is in the wolf.</strong></p>"},{"n":13,"title":"Time to join the community","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":12,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":14,"label":"Next"}],"text":"<p><strong>Now it is going to be time to integrate yourself into this important community!</strong></p>"},{"n":14,"title":"Homework: introduce yourself","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":13,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":15,"label":"Next"},{"t":"link","style":"link","r":[125,799,172,51],"label":"Post here","href":"https://the-emotional-blueprint.mn.co/posts/masterclass-1-v2-slide-player-homework-introduce-yourself"},{"t":"link","style":"text","r":[330,752,53,18],"label":"Post your response here","href":"https://the-emotional-blueprint.mn.co/posts/masterclass-1-v2-slide-player-homework-introduce-yourself"}],"text":"<h3>Step 1: Answer these first</h3><ul><li>Introduce yourself.</li><li>Where are you from?</li><li>What is something that you really enjoy?</li></ul><h3>Step 2: Include these. Intention questions (you've already done)</h3><ul><li>What are the most important things to you in your life right now?</li><li>What are you hoping to see get better from these classes? (Be specific.)</li><li>Why are these changes so important for you?</li></ul><h3>Step 3: Comment on 3 other people's posts</h3><p><a href=\"https://the-emotional-blueprint.mn.co/posts/masterclass-1-v2-slide-player-homework-introduce-yourself\" target=\"_blank\" rel=\"noopener\">Post your response here.</a> Do your best to help people feel seen and valued. It helps your healing journey too.</p>"},{"n":15,"title":"Roadmap of the whole journey","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":14,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":16,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"15","kind":"main","label":"Roadmap of the whole journey","file":"Video 6-The roadmap"}],"text":"<p><em>Video on this slide: Roadmap of the whole journey</em></p><blockquote>“When you pass through the waters, I will be with you… when you walk through the fire, you will not be burned.”<br><strong>Book of Isaiah 43:2</strong></blockquote>"},{"n":16,"title":"Important bonus video","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":15,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":17,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"16","kind":"main","label":"Important bonus video","file":"Video 7 (you create your own experience)","ringY":664}],"text":"<p><em>Video on this slide: Important bonus video</em></p>"},{"n":17,"title":"How it works: the emotional tank","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":16,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":18,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"17","kind":"main","label":"How it works: the emotional tank","file":"Video 8-Emotional Tank"},{"t":"video","r":[68,576,440,248],"key":"17b","kind":"sup","label":"Bonus video","file":"Supplemental #4 (emotional Tank Slide)"}],"text":"<p><em>Video on this slide: How it works: the emotional tank</em></p><p><em>Video on this slide: Bonus video</em></p>"},{"n":18,"title":"Writing homework","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":17,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":19,"label":"Next"}],"text":"<ol><li>What truths or experiences stood out to me the most from these last 2 videos, and why did they resonate with me? (Be specific.)</li></ol>"},{"n":19,"title":"Let's see where you are at emotionally!","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":18,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":20,"label":"Next"},{"t":"link","style":"text","r":[124,585,368,41],"label":"Interactive Survey","href":"https://docs.google.com/document/d/1ntfD3VL8o7iRzX0aAYNpLsFULwN_O5GiUKRsCq-uexA"}],"text":"<p><strong><a target=\"_blank\" rel=\"noopener\" href=\"https://docs.google.com/document/d/1ntfD3VL8o7iRzX0aAYNpLsFULwN_O5GiUKRsCq-uexA\">Interactive Survey →</a></strong></p>"},{"n":20,"title":"Homework: share your insights","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":19,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":21,"label":"Next"},{"t":"link","style":"link","r":[710,724,172,51],"label":"Post here","href":"https://the-emotional-blueprint.mn.co/posts/masterclass-1-v2-slide-player-homework-share-your-insights"}],"text":"<h3>In your notes or journal, write:</h3><ol><li>Share 1-2 insights that you wrote down from the last couple of videos.</li><li>What did you learn about yourself from taking the survey?</li><li>What hope do you have as you move forward?</li></ol><p>Comment on 2 other people's posts. <a href=\"https://the-emotional-blueprint.mn.co/posts/masterclass-1-v2-slide-player-homework-share-your-insights\" target=\"_blank\" rel=\"noopener\">Post yours here.</a></p><p><em>*Community reminder. No criticism. If there is negativity or criticism found in your dialog you will get a warning, but if it happens again you will no longer be able to participate in the community.</em></p>"},{"n":21,"title":"How do I know what I am feeling?","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":20,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":22,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"21","kind":"main","label":"How do I know what I am feeling?","file":"Video 9-Homework"}],"text":"<p><em>Video on this slide: How do I know what I am feeling?</em></p>"},{"n":22,"title":"The Emotional Blueprint Packet","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":21,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":23,"label":"Next"},{"t":"pending","r":[125,613,774,41],"label":"Download the Emotional Blueprint Packet","msg":"The packet download is not live yet."}],"text":"<p><strong>One place for everything</strong></p><p>Every guide, diagram and worksheet from this course is collected in one packet. Download it once and keep it somewhere you can reach it, so whenever a slide points you to a guide you already know where to find it.</p><p><strong>Download the Emotional Blueprint Packet →</strong> <em>(link coming soon)</em></p>"},{"n":23,"title":"Identify your top 1-2 emotions","blue":false,"hs":[{"t":"goto","r":[127,955,124,51],"to":22,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":24,"label":"Next"},{"t":"link","style":"text","r":[123,441,749,42],"label":"How do I know what I am feeling guide","href":"https://docs.google.com/document/d/1fsum2Ue5_Cv9do1i6wA4xLqtlQGK3FWMTRHPn2o3Bkw"}],"text":"<p>All you need to do for now is identify the top 1-2 emotions that you are feeling recently...</p><p><strong><a target=\"_blank\" rel=\"noopener\" href=\"https://docs.google.com/document/d/1fsum2Ue5_Cv9do1i6wA4xLqtlQGK3FWMTRHPn2o3Bkw\">“How do I know what I am feeling” guide →</a></strong></p><p>And then at the end of this masterclass there will be a link to access the emotional videos.</p>"},{"n":24,"title":"The Ultimate Emotional Guide","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":23,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":25,"label":"Next"},{"t":"video","r":[539,233,1211,671],"key":"24","kind":"main","label":"The Ultimate Emotional Guide","file":"Video 10-Ending"},{"t":"link","style":"text","r":[69,249,348,20],"label":"The Ultimate Emotional Guide","href":"https://docs.google.com/document/d/1g9e2YzVr8jvqrMuwzy9r50V_2fDvwRcuHr-YKkjWBX8"}],"text":"<p><em>Video on this slide: The Ultimate Emotional Guide</em></p><p><strong><a target=\"_blank\" rel=\"noopener\" href=\"https://docs.google.com/document/d/1g9e2YzVr8jvqrMuwzy9r50V_2fDvwRcuHr-YKkjWBX8\">The Ultimate Emotional Guide →</a></strong></p>"},{"n":25,"title":"Access the emotional videos","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":24,"label":"Back"},{"t":"goto","r":[1626,955,124,51],"to":26,"label":"Next"},{"t":"pending","r":[517,402,887,41],"label":"Access the emotional videos here","msg":"The emotional videos link is not live yet."}],"text":"<p><strong>Access the emotional videos here →</strong> <em>(link coming soon)</em></p><p>Remember, we only want you to start with one or two emotions for now. After you have identified one or two emotions and begun applying the feedback from the videos, you can start Masterclass 1, Part 2.</p><p>See the next slide if you are stuck!</p>"},{"n":26,"title":"What do I do if I am completely stuck?","blue":true,"hs":[{"t":"goto","r":[127,955,124,51],"to":25,"label":"Back"},{"t":"finish","r":[1626,955,124,51],"label":"Finish"}],"text":"<ul><li>Send the emotional blueprint team an email.</li><li>Post on the community platform for help.</li><li>If you need more of a personal touch, schedule a mini session.</li></ul>"}],"sample":["video/sample.mp4","video/sample.webm"],"sources":{}};
+const S = DATA.slides, N = S.length;
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), art = $("art"), hits = $("hits"), toast = $("toast"), end = $("end");
+const drawer = $("drawer"), scrim = $("scrim"), list = $("list"), words = $("words");
+const pad = (n) => String(n).padStart(2, "0");
+const pct = (v, total) => (v / total * 100).toFixed(4) + "%";
+let cur = -1, toastTimer = 0, menuOpener = null;
+
+// Embedded = running inside another page, for example a Mighty lesson
+const EMBED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const root = document.documentElement;
+if (EMBED) root.classList.add("embedded");
+const fsPill = $("fsPill"), fsBtn = $("fsBtn");
+const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsCan = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function enterFs() {
+  const f = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!f || fsOn() || !fsCan()) return;
+  try { const p = f.call(root); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+function exitFs() {
+  const f = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!f || !fsOn()) return;
+  try { const p = f.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+function syncFs() {
+  const on = !!fsOn();
+  root.classList.toggle("is-fs", on);
+  fsBtn.hidden = !fsCan();
+  fsBtn.textContent = on ? "Exit full screen" : "Full screen";
+  // The pill only shows when the slide is embedded, too small to read comfortably, and not on the opening slide
+  fsPill.hidden = !(EMBED && fsCan() && !on && stage.clientWidth < 900 && cur > 0 && end.hidden);
+}
+
+function place(el, r) {
+  el.style.left = pct(r[0], 1920); el.style.top = pct(r[1], 1080);
+  el.style.width = pct(r[2], 1920); el.style.height = pct(r[3], 1080);
+}
+
+function showArt(n) {
+  const img = new Image();
+  img.alt = ""; img.decoding = "async"; img.draggable = false;
+  img.onload = () => {
+    if (S[cur].n !== n) { img.remove(); return; }
+    requestAnimationFrame(() => {
+      img.classList.add("on");
+      setTimeout(() => { for (const o of [...art.children]) if (o !== img) o.remove(); }, 240);
+    });
+  };
+  art.appendChild(img);
+  img.src = "slides/" + pad(n) + ".webp";
+}
+function preload(i) { if (i >= 0 && i < N) { const p = new Image(); p.src = "slides/" + pad(S[i].n) + ".webp"; } }
+
+function stopVideos() {
+  for (const p of stage.querySelectorAll(".player")) { const v = p.querySelector("video"); if (v) { v.pause(); v.textContent = ""; v.load(); } }
+  for (const p of stage.querySelectorAll(".theater, .player")) p.remove();
+  for (const b of hits.querySelectorAll(".vid[hidden]")) b.hidden = false;
+}
+
+function play(h, btn) {
+  stopVideos();
+  const real = DATA.sources[h.key];
+  const small = stage.clientWidth < 720;          // phones: every video opens across the whole slide
+  const theater = h.kind === "sup" || small;      // bonus windows are too small to watch in place
+  const box = document.createElement("div");
+  box.className = "player";
+  const v = document.createElement("video");
+  v.controls = true; v.playsInline = true; v.preload = "auto";
+  for (const src of [].concat(real || DATA.sample)) { const so = document.createElement("source"); so.src = src; so.type = src.endsWith(".webm") ? "video/webm" : "video/mp4"; v.appendChild(so); }
+  v.setAttribute("aria-label", h.label);
+  box.appendChild(v);
+  if (!real) {
+    const chip = document.createElement("div");
+    chip.className = "chip"; chip.innerHTML = "<b>Stand-in clip.</b> Final cut: ";
+    chip.appendChild(document.createTextNode(h.file));
+    box.appendChild(chip);
+  }
+  const done = () => { stopVideos(); if (btn.isConnected) btn.focus({ preventScroll: true }); };
+  v.addEventListener("ended", done);
+  if (theater) {
+    const th = document.createElement("div");
+    th.className = "theater" + (small ? " full" : "");
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "btn"; x.textContent = "Close"; x.onclick = done;
+    th.append(box, x);
+    th.addEventListener("click", (e) => { if (e.target === th) done(); });
+    stage.appendChild(th);
+  } else {
+    place(box, h.r);
+    stage.appendChild(box);
+    btn.hidden = true;
+  }
+  v.play().catch(() => {});
+  v.focus({ preventScroll: true });
+}
+
+function say(msg) {
+  toast.textContent = msg; toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+}
+
+function build(s) {
+  hits.textContent = "";
+  const menu = document.createElement("button");
+  menu.type = "button"; menu.className = "hs menu"; menu.setAttribute("aria-label", "Open the slide menu");
+  place(menu, [1792, 14, 96, 62]);
+  menu.onclick = () => openMenu(menu);
+  hits.appendChild(menu);
+  for (const h of s.hs) {
+    let el;
+    if (h.t === "link") {
+      el = document.createElement("a");
+      el.href = h.href; el.target = "_blank"; el.rel = "noopener";
+      el.className = "hs " + (h.style === "text" ? "text" : "box");
+    } else {
+      el = document.createElement("button"); el.type = "button";
+      el.className = "hs " + (h.t === "video" ? "vid " + h.kind : h.t === "pending" ? "text" : "box");
+      if (h.t === "goto") el.onclick = () => { if (h.fs && EMBED) enterFs(); go(h.to - 1); };
+      if (h.t === "finish") el.onclick = () => { stopVideos(); end.hidden = false; syncFs(); $("endRestart").focus({ preventScroll: true }); };
+      if (h.t === "pending") el.onclick = () => say(h.msg);
+      if (h.t === "video") {
+        el.onclick = () => play(h, el);
+        if (h.kind === "main") {
+          const ring = document.createElement("span");
+          ring.className = "ring";
+          ring.innerHTML = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M0 0l24 14L0 28z"/></svg>';
+          if (h.ringY) ring.style.top = pct(h.ringY - h.r[1], h.r[3]);
+          el.appendChild(ring);
+        }
+      }
+    }
+    el.setAttribute("aria-label", h.t === "video" ? "Play video: " + h.label : h.label);
+    place(el, h.r);
+    hits.appendChild(el);
+  }
+}
+
+function go(i, fromHash) {
+  i = Math.max(0, Math.min(N - 1, i));
+  end.hidden = true; toast.hidden = true;
+  if (i === cur) { syncFs(); return; }
+  stopVideos();
+  cur = i;
+  const s = S[i];
+  stage.classList.toggle("is-blue", s.blue);
+  showArt(s.n); build(s); preload(i + 1); preload(i - 1);
+  words.innerHTML = "<h2>" + pad(s.n) + ". " + s.title.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</h2>" + s.text;
+  $("pCount").textContent = pad(s.n) + " / " + N;
+  $("pBack").disabled = i === 0;
+  $("pNext").textContent = i === N - 1 ? "Finish" : "Next →";
+  for (const b of list.querySelectorAll(".row-btn")) b.setAttribute("aria-current", String(Number(b.dataset.i) === i));
+  const name = "slide-" + pad(s.n);
+  if (!fromHash && location.hash !== "#" + name) {
+    // Inside Mighty, replace instead of adding history, so the browser's Back button still leaves the lesson
+    try { if (EMBED) history.replaceState(null, "", "#" + name); else location.hash = name; } catch (e) {}
+  }
+  syncFs();
+}
+const next = () => { if (cur === N - 1) { stopVideos(); end.hidden = false; syncFs(); } else go(cur + 1); };
+const back = () => { if (!end.hidden) { end.hidden = true; syncFs(); return; } go(cur - 1); };
+
+function openMenu(opener) {
+  menuOpener = opener || null;
+  drawer.inert = false; drawer.classList.add("open"); scrim.hidden = false;
+  const now = list.querySelector('[aria-current="true"]');
+  if (now) { now.scrollIntoView({ block: "center" }); now.focus({ preventScroll: true }); }
+}
+function closeMenu() {
+  drawer.classList.remove("open"); drawer.inert = true; scrim.hidden = true;
+  if (menuOpener && menuOpener.isConnected) menuOpener.focus({ preventScroll: true });
+}
+
+function start(saved) {
+  S.forEach((s, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "row-btn"; b.dataset.i = i;
+    const im = document.createElement("img");
+    im.src = "thumbs/" + pad(s.n) + ".webp"; im.alt = ""; im.loading = "lazy"; im.width = 96; im.height = 54;
+    const num = document.createElement("span"); num.className = "num"; num.textContent = pad(s.n);
+    const ttl = document.createElement("span"); ttl.className = "ttl"; ttl.textContent = s.title;
+    b.append(im, num, ttl);
+    b.onclick = () => { go(i); closeMenu(); };
+    li.appendChild(b); list.appendChild(li);
+  });
+  $("close").onclick = closeMenu; scrim.onclick = closeMenu;
+  $("pBack").onclick = back; $("pNext").onclick = next;
+  $("endBack").onclick = () => { end.hidden = true; syncFs(); };
+  fsPill.onclick = enterFs;
+  fsBtn.onclick = () => { if (fsOn()) exitFs(); else enterFs(); closeMenu(); };
+  document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
+  $("endRestart").onclick = () => go(0);
+
+  new ResizeObserver(() => { stage.style.setProperty("--u", (stage.clientWidth / 1920) + "px"); syncFs(); }).observe(stage);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Escape") { if (drawer.classList.contains("open")) closeMenu(); else if (stage.querySelector(".theater")) stopVideos(); else if (!end.hidden) { end.hidden = true; syncFs(); } return; }
+    if (drawer.classList.contains("open")) return;
+    const t = e.target;
+    if (t && (t.tagName === "VIDEO" || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); next(); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); back(); }
+    else if (e.key === "Home") { e.preventDefault(); go(0); }
+    else if (e.key === "End") { e.preventDefault(); go(N - 1); }
+    else if (e.key === "f" || e.key === "F") { e.preventDefault(); if (fsOn()) exitFs(); else enterFs(); }
+  });
+
+  let sx = 0, sy = 0, tracking = false;
+  stage.addEventListener("pointerdown", (e) => { tracking = e.pointerType !== "mouse" && !e.target.closest(".player"); sx = e.clientX; sy = e.clientY; });
+  stage.addEventListener("pointerup", (e) => {
+    if (!tracking) return; tracking = false;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) { if (dx < 0) next(); else back(); }
+  });
+
+  const fromHash = () => { const m = /^#slide-(\d{1,2})$/.exec(location.hash); return m ? Number(m[1]) - 1 : null; };
+  window.addEventListener("hashchange", () => { const i = fromHash(); if (i !== null && i !== cur) go(i, true); });
+  const first = fromHash();
+  go(first !== null ? first : (saved && Number.isInteger(saved.cur) ? saved.cur : 0), first !== null);
+}
+
+start({});
+</script>
+</body>
+</html>
